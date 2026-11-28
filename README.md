@@ -73,7 +73,7 @@ When a patient submits a symptom, React sends a `POST /api/symptoms` request via
 ## Project Structure
 
 ```text
-Healthtrick/
+Healthtrack.1/
 ├── .gitignore                        # Excludes venv, node_modules, dist, .env, and *.db files
 ├── README.md                         # Project documentation and setup guide
 ├── backend/
@@ -126,8 +126,8 @@ The backend and frontend run in **two separate terminals**.
 ### 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/sirichampati06-ai/Healthtrick.git
-cd Healthtrick
+git clone https://github.com/sirichampati06-ai/Healthtrack.1.git
+cd Healthtrack.1
 ```
 
 ### 2. Backend Setup (Terminal 1)
@@ -143,8 +143,8 @@ uvicorn main:app --reload
 
 *(If PowerShell's script execution policy blocks `Activate.ps1`, you can run commands directly with `.\venv\Scripts\python.exe -m pip install -r requirements.txt`, `.\venv\Scripts\python.exe seed_demo.py`, and `.\venv\Scripts\python.exe -m uvicorn main:app --reload`.)*
 
-- Backend API URL: `http://localhost:8000`
-- Swagger API Docs: `http://localhost:8000/docs`
+- Backend API URL: `http://127.0.0.1:8000`
+- Swagger API Docs: `http://127.0.0.1:8000/docs`
 
 ### 3. Frontend Setup (Terminal 2)
 
