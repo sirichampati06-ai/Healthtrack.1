@@ -68,6 +68,20 @@ def create_symptom(
 
 
 @app.get(
+    "/api/patients",
+    response_model=list[str]
+)
+def get_patients(db: Session = Depends(get_db)):
+    try:
+        return crud.get_patient_ids(db)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load patients"
+        )
+
+
+@app.get(
     "/api/symptoms/{patient_id}",
     response_model=list[schemas.SymptomResponse]
 )
@@ -79,7 +93,13 @@ def get_symptoms(
     ),
     db: Session = Depends(get_db)
 ):
-    return crud.get_patient_symptoms(db, patient_id)
+    try:
+        return crud.get_patient_symptoms(db, patient_id)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load symptom history"
+        )
 
 
 @app.get(
@@ -94,4 +114,10 @@ def get_trends(
     ),
     db: Session = Depends(get_db)
 ):
-    return crud.get_severity_trends(db, patient_id)
+    try:
+        return crud.get_severity_trends(db, patient_id)
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to load severity trends"
+        )

@@ -21,6 +21,16 @@ def create_symptom(db: Session, symptom: SymptomCreate):
         raise
 
 
+def get_patient_ids(db: Session):
+    rows = (
+        db.query(SymptomLog.patient_id)
+        .distinct()
+        .order_by(SymptomLog.patient_id.asc())
+        .all()
+    )
+    return [row[0] for row in rows]
+
+
 def get_patient_symptoms(db: Session, patient_id: str):
     return (
         db.query(SymptomLog)

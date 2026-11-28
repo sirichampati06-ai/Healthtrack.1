@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta, timezone
 
 from database import Base, engine, SessionLocal
@@ -6,33 +5,52 @@ from models import SymptomLog
 
 Base.metadata.create_all(bind=engine)
 
-samples = [
-    ("Fever", 7),
-    ("Headache", 6),
-    ("Body pain", 5),
-    ("Cough", 4),
-    ("Fatigue", 2),
-]
+DEMO_PATIENTS = {
+    "DEMO001": [
+        ("Fever", 7, timedelta(days=4, hours=4)),
+        ("Headache", 6, timedelta(days=3, hours=3)),
+        ("Body pain", 5, timedelta(days=2, hours=2)),
+        ("Cough", 4, timedelta(days=1, hours=1)),
+        ("Fatigue", 2, timedelta(hours=2)),
+    ],
+    "DEMO002": [
+        ("Morning migraine", 8, timedelta(days=6, hours=5)),
+        ("Nausea", 6, timedelta(days=6, hours=1)),
+        ("Mild dizziness", 3, timedelta(days=4, hours=3)),
+        ("Joint stiffness", 5, timedelta(days=2, hours=4)),
+        ("Restless sleep", 4, timedelta(days=1, hours=2)),
+        ("Mild sore throat", 2, timedelta(hours=1)),
+    ],
+}
 
-with SessionLocal() as db:
-    existing = db.query(SymptomLog).filter(
-        SymptomLog.patient_id == "DEMO001"
-    ).first()
 
-    if existing:
-        print("Demo records already exist.")
+def seed_demo_data():
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    else:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+    with SessionLocal() as db:
+        for patient_id, entries in DEMO_PATIENTS.items():
+            existing = (
+                db.query(SymptomLog)
+                .filter(SymptomLog.patient_id == patient_id)
+                .first()
+            )
+            if existing:
+                print(f"Demo records for {patient_id} already exist.")
+                continue
 
-        for i, (description, severity) in enumerate(samples):
-            db.add(SymptomLog(
-                patient_id="DEMO001",
-                description=description,
-                severity=severity,
-                timestamp=now - timedelta(days=4 - i)
-            ))
+            for description, severity, offset in entries:
+                db.add(
+                    SymptomLog(
+                        patient_id=patient_id,
+                        description=description,
+                        severity=severity,
+                        timestamp=now - offset,
+                    )
+                )
 
-        db.commit()
+            db.commit()
+            print(f"Created {len(entries)} fictional demo records for {patient_id}.")
 
-        print("Five fictional demo records created.")
+
+if __name__ == "__main__":
+    seed_demo_data()
