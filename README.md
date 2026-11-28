@@ -114,7 +114,7 @@ Healthtrack.1/
 ## Prerequisites
 
 - **Python** 3.10+ (tested on Python 3.14.0)
-- **Node.js** 20+ and **npm** (tested on Node v26.13.1, npm 11.20.0)
+- **Node.js** `20.19.0+` or `22.12.0+` (required by Vite `8.4.0`) and **npm** (tested on Node v26.13.1, npm 11.20.0)
 - **Git**
 
 ---
@@ -150,11 +150,11 @@ uvicorn main:app --reload
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-*(If PowerShell blocks `npm.ps1`, use `npm.cmd install` and `npm.cmd run dev`, or run from Command Prompt.)*
+*(If PowerShell blocks `npm.ps1`, use `npm.cmd ci` and `npm.cmd run dev`, or run from Command Prompt.)*
 
 - Frontend URL: `http://localhost:5173`
 
@@ -352,4 +352,4 @@ AI tools (**ChatGPT** and **Antigravity**) were used during the development of H
 
 - **Antigravity-executed verification:** Ran the 29 backend Pytest tests (29 passed), 5 frontend `node:test` API unit tests (5 passed), ESLint (`eslint .`, 0 errors), Vite production build (`vite build`), and `seed_demo.py` idempotency checks.
 - **Static code inspection:** Reviewed all backend and frontend files for unused imports, missing error handling, stale-response bugs, and `.gitignore` exclusions.
-- **Human verification:** Final manual browser walkthrough of the live dashboard and submission packaging are performed by the author.
+- **Human verification:** Manual browser testing of the live UI and final submission packaging have not been claimed here and remain to be confirmed by the author before submission.
