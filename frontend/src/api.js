@@ -1,6 +1,6 @@
 
 const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:8000";
+  import.meta.env?.VITE_API_URL || "http://localhost:8000";
 
 async function request(path, options = {}) {
   let response;
@@ -36,6 +36,10 @@ export function createSymptom(symptom) {
     },
     body: JSON.stringify(symptom),
   });
+}
+
+export function getPatients() {
+  return request("/api/patients");
 }
 
 export function getPatientSymptoms(patientId) {

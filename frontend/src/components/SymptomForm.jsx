@@ -1,5 +1,10 @@
-
 import { useState } from "react";
+
+function getSeverityCategory(severity) {
+  if (severity >= 7) return "High";
+  if (severity >= 4) return "Moderate";
+  return "Low";
+}
 
 export default function SymptomForm({ onSubmit, saving }) {
   const [description, setDescription] = useState("");
@@ -8,8 +13,11 @@ export default function SymptomForm({ onSubmit, saving }) {
   async function handleSubmit(event) {
     event.preventDefault();
 
+    const trimmed = description.trim();
+    if (!trimmed || saving) return;
+
     const success = await onSubmit({
-      description: description.trim(),
+      description: trimmed,
       severity,
     });
 
@@ -40,8 +48,12 @@ export default function SymptomForm({ onSubmit, saving }) {
           required
         />
 
+        <div className="char-counter">
+          {description.length}/500 characters
+        </div>
+
         <label htmlFor="severity">
-          Severity: {severity}/10
+          Severity: {severity}/10 ({getSeverityCategory(severity)})
         </label>
 
         <input
@@ -55,8 +67,9 @@ export default function SymptomForm({ onSubmit, saving }) {
         />
 
         <div className="range-labels">
-          <span>Mild</span>
-          <span>Severe</span>
+          <span>1 (Low)</span>
+          <span>5 (Moderate)</span>
+          <span>10 (High)</span>
         </div>
 
         <button

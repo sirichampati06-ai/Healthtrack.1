@@ -1,9 +1,9 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HeartPulse } from "lucide-react";
 
 import {
   createSymptom,
+  getPatients,
   getPatientSymptoms,
   getSeverityTrends,
 } from "./api";
@@ -15,50 +15,101 @@ import SummaryCards from "./components/SummaryCards";
 
 import "./App.css";
 
+const DEFAULT_PATIENT_ID = "DEMO001";
+
 export default function App() {
-  const [patientInput, setPatientInput] = useState("PAT001");
-  const [patientId, setPatientId] = useState("PAT001");
+  const [patientInput, setPatientInput] = useState(DEFAULT_PATIENT_ID);
+  const [patientId, setPatientId] = useState(DEFAULT_PATIENT_ID);
+  const [patients, setPatients] = useState([]);
 
   const [logs, setLogs] = useState([]);
   const [trends, setTrends] = useState([]);
+  const [loadedPatientId, setLoadedPatientId] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [refreshError, setRefreshError] = useState("");
 
-  const [refresh, setRefresh] = useState(0);
+  const requestSeqRef = useRef(0);
+
+  const loadPatientData = useCallback(async (targetId) => {
+    const seq = ++requestSeqRef.current;
+
+    try {
+      const [history, trendData] = await Promise.all([
+        getPatientSymptoms(targetId),
+        getSeverityTrends(targetId),
+      ]);
+
+      if (seq !== requestSeqRef.current) return false;
+
+      setLogs(history);
+      setTrends(trendData);
+      setLoadedPatientId(targetId);
+      setError("");
+      setRefreshError("");
+      return true;
+    } catch (err) {
+      if (seq !== requestSeqRef.current) return false;
+      setError(err.message);
+      return false;
+    } finally {
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+
+  function reloadPatient(targetId) {
+    setLoading(true);
+    setError("");
+    setRefreshError("");
+    return loadPatientData(targetId);
+  }
 
   useEffect(() => {
     let active = true;
 
-    async function loadData() {
-      setLoading(true);
-      setError("");
-
-      try {
-        const [history, trendData] = await Promise.all([
-          getPatientSymptoms(patientId),
-          getSeverityTrends(patientId),
-        ]);
-
-        if (active) {
-          setLogs(history);
-          setTrends(trendData);
+    getPatients()
+      .then((list) => {
+        if (active && Array.isArray(list)) {
+          setPatients(list);
         }
-      } catch (err) {
-        if (active) setError(err.message);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    loadData();
+      })
+      .catch(() => {
+        // Patient history request surfaces connection errors.
+      });
 
     return () => {
       active = false;
     };
-  }, [patientId, refresh]);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadPatientData(patientId);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [patientId, loadPatientData]);
+
+  function selectPatient(nextId) {
+    setSuccess("");
+    setError("");
+    setRefreshError("");
+    setPatientInput(nextId);
+
+    if (nextId !== patientId) {
+      setLoading(true);
+      setLogs([]);
+      setTrends([]);
+      setLoadedPatientId(null);
+      setPatientId(nextId);
+    } else {
+      reloadPatient(nextId);
+    }
+  }
 
   function changePatient(event) {
     event.preventDefault();
@@ -66,44 +117,65 @@ export default function App() {
     const id = patientInput.trim();
 
     if (!/^[A-Za-z0-9_-]{1,50}$/.test(id)) {
-      setError("Please enter a valid patient ID.");
+      setError(
+        "Please enter a valid patient ID (letters, numbers, - or _)."
+      );
       return;
     }
 
-    setSuccess("");
-    setError("");
-
-    if (id !== patientId) {
-      setLoading(true);
-      setLogs([]);
-      setTrends([]);
-      setPatientId(id);
-    } else {
-      setRefresh((value) => value + 1);
-    }
+    selectPatient(id);
   }
 
   async function handleSubmit(symptom) {
+    const targetId = patientId;
     setError("");
     setSuccess("");
+    setRefreshError("");
     setSaving(true);
 
     try {
       await createSymptom({
-        patient_id: patientId,
+        patient_id: targetId,
         ...symptom,
       });
-
-      setSuccess("Symptom saved successfully.");
-      setRefresh((value) => value + 1);
-      return true;
     } catch (err) {
       setError(err.message);
+      setSaving(false);
       return false;
+    }
+
+    setPatients((prev) =>
+      prev.includes(targetId) ? prev : [...prev, targetId].sort()
+    );
+
+    const seq = ++requestSeqRef.current;
+    try {
+      const [history, trendData] = await Promise.all([
+        getPatientSymptoms(targetId),
+        getSeverityTrends(targetId),
+      ]);
+
+      if (seq === requestSeqRef.current) {
+        setLogs(history);
+        setTrends(trendData);
+        setLoadedPatientId(targetId);
+        setSuccess("Symptom saved successfully.");
+      }
+    } catch {
+      if (seq === requestSeqRef.current) {
+        setSuccess("Symptom saved successfully.");
+        setRefreshError(
+          "Your symptom was saved, but the dashboard could not refresh."
+        );
+      }
     } finally {
       setSaving(false);
     }
+
+    return true;
   }
+
+  const hasDataForCurrentPatient = loadedPatientId === patientId;
 
   return (
     <>
@@ -129,19 +201,41 @@ export default function App() {
           className="patient-selector panel"
           onSubmit={changePatient}
         >
+          {patients.length > 0 && (
+            <div className="patient-select-group">
+              <label htmlFor="patient-select">Existing patients</label>
+              <select
+                id="patient-select"
+                value={patients.includes(patientId) ? patientId : ""}
+                onChange={(e) => {
+                  if (e.target.value) selectPatient(e.target.value);
+                }}
+                disabled={saving || loading}
+              >
+                <option value="">Select a patient...</option>
+                {patients.map((id) => (
+                  <option key={id} value={id}>
+                    {id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div>
             <label htmlFor="patient">Patient ID</label>
             <input
               id="patient"
               value={patientInput}
               onChange={(e) => setPatientInput(e.target.value)}
+              placeholder="e.g. DEMO001 or PAT001"
               maxLength={50}
               disabled={saving || loading}
               required
             />
           </div>
 
-          <button disabled={saving || loading}>
+          <button type="submit" disabled={saving || loading}>
             Load patient
           </button>
         </form>
@@ -152,7 +246,16 @@ export default function App() {
 
         {error && (
           <div className="alert error" role="alert">
-            {error}
+            <span>{error}</span>
+            {!hasDataForCurrentPatient && !loading && (
+              <button
+                type="button"
+                className="retry-button"
+                onClick={() => reloadPatient(patientId)}
+              >
+                Retry
+              </button>
+            )}
           </div>
         )}
 
@@ -162,10 +265,24 @@ export default function App() {
           </div>
         )}
 
+        {refreshError && (
+          <div className="alert warning" role="alert">
+            <span>{refreshError}</span>
+            <button
+              type="button"
+              className="retry-button"
+              onClick={() => reloadPatient(patientId)}
+              disabled={loading}
+            >
+              Retry refresh
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <p role="status">Loading patient records...</p>
         ) : (
-          <SummaryCards logs={logs} />
+          hasDataForCurrentPatient && <SummaryCards logs={logs} />
         )}
 
         <div className="dashboard-grid">
@@ -175,10 +292,14 @@ export default function App() {
             saving={saving || loading}
           />
 
-          <SeverityChart trends={loading ? [] : trends} />
+          <SeverityChart
+            trends={hasDataForCurrentPatient ? trends : []}
+          />
         </div>
 
-        {!loading && <SymptomTable logs={logs} />}
+        {!loading && hasDataForCurrentPatient && (
+          <SymptomTable logs={logs} />
+        )}
 
         <footer>
           HealthTrack is a demonstration project.

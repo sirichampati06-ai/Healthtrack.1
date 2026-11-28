@@ -1,4 +1,3 @@
-
 import {
   ResponsiveContainer,
   LineChart,
@@ -23,14 +22,37 @@ export default function SeverityChart({ trends }) {
         </p>
       ) : (
         <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={trends}>
+          <LineChart
+            data={trends}
+            margin={{ top: 10, right: 16, left: 4, bottom: 20 }}
+          >
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" fontSize={11} />
+            <XAxis
+              dataKey="date"
+              fontSize={11}
+              label={{
+                value: "Date (UTC)",
+                position: "insideBottom",
+                offset: -12,
+                fontSize: 12,
+                fill: "#64748b",
+              }}
+            />
             <YAxis
               domain={[0, 10]}
               ticks={[0, 2, 4, 6, 8, 10]}
+              label={{
+                value: "Avg Severity",
+                angle: -90,
+                position: "insideLeft",
+                fontSize: 12,
+                fill: "#64748b",
+              }}
             />
-            <Tooltip />
+            <Tooltip
+              formatter={(value, name) => [`${value}/10`, name]}
+              labelFormatter={(label) => `Date (UTC): ${label}`}
+            />
             <Line
               type="linear"
               dataKey="average_severity"

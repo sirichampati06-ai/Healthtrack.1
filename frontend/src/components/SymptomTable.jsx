@@ -1,3 +1,8 @@
+function getSeverityInfo(severity) {
+  if (severity >= 7) return { label: "High", className: "high" };
+  if (severity >= 4) return { label: "Moderate", className: "medium" };
+  return { label: "Low", className: "low" };
+}
 
 export default function SymptomTable({ logs }) {
   return (
@@ -19,31 +24,28 @@ export default function SymptomTable({ logs }) {
                 <th>Date and time</th>
                 <th>Symptom</th>
                 <th>Severity</th>
+                <th>Category</th>
               </tr>
             </thead>
 
             <tbody>
-              {logs.map((log) => (
-                <tr key={log.id}>
-                  <td>
-                    {new Date(log.timestamp).toLocaleString()}
-                  </td>
-                  <td>{log.description}</td>
-                  <td>
-                    <span className={
-                      `severity ${
-                        log.severity >= 7
-                          ? "high"
-                          : log.severity >= 4
-                          ? "medium"
-                          : "low"
-                      }`
-                    }>
-                      {log.severity}/10
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {logs.map((log) => {
+                const { label, className } = getSeverityInfo(log.severity);
+                return (
+                  <tr key={log.id}>
+                    <td>
+                      {new Date(log.timestamp).toLocaleString()}
+                    </td>
+                    <td>{log.description}</td>
+                    <td>{log.severity}/10</td>
+                    <td>
+                      <span className={`severity ${className}`}>
+                        {label}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
